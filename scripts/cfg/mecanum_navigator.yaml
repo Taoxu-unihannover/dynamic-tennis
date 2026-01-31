@@ -1,0 +1,38 @@
+# Mecanum Navigator Configuration
+dynamics:
+  max_linear_velocity: 5.0      # Maximum linear velocity m/s
+  max_angular_velocity: 1.5     # Maximum angular velocity rad/s
+  max_linear_acceleration: 2.0  # Maximum linear acceleration
+  max_angular_acceleration: 1.6 # Maximum angular acceleration
+  wheel_torque_limit: 50.0      # Wheel torque limit (increased for better response)
+
+reward_scales:
+  control_cost: 0.001           # Control cost weight
+  distance_incentive: 5000      # Distance incentive weight (increased)
+  velocity_alignment: 500        # Velocity alignment reward weight
+  step_penalty: -0.5            # Step penalty weight
+  terminal_payoff: [-10000, 10000]   # Terminal rewards [failure, success] (reduced penalty, increased reward)
+  survival_bonus: 1.0           # Survival bonus per step when not out of bounds
+  inTimeCost: 100               # Reward for completing navigation within time limit
+  grace_time_period: 5          # Grace time period for time estimation
+
+navigation:
+  goal_tolerance: 0.5        # Goal reaching tolerance (robot_length/2 = 0.685/2)     # Goal reaching tolerance (robot_length/2 = 0.685/2)
+  max_goal_distance: 14.45       # Maximum goal distance (diagonal length)
+  diagonal_length: 14.45         # Diagonal length for normalization (sqrt(11.885^2 + 8.23^2))
+  court_length: 11.885           # Tennis court single half-court length
+  court_width: 8.23             # Tennis court single half-court width
+
+mecanum:
+  wheel_base: 0.445             # Wheel base
+  track_width: 0.409            # Track width
+  wheel_radius: 0.120           # Wheel radius
+
+mujoco:
+  frame_skip: 20                # Number of simulation steps per environment step (increased for better physics response)
+  max_steps: 1000               # Maximum steps per episode
+  reset_noise_scale: 0.1        # Noise scale for position reset
+  error: 0.01                   # Error tolerance for calculations
+  radius: 0.2                   # Radius for goal reaching detection
+  coordinate_limits: 3          # Coordinate limits for goal generation
+  env_length: 5                 # Environment length for diagonal calculation

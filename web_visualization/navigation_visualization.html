@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mecanum Robot Navigation - MuJoCo 3D Visualization</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .visualization-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .mujoco-view {
+            flex: 2;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        .trajectory-view {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #4CAF50;
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 4px 2px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        button.active {
+            background: #2196F3;
+        }
+        .info {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        #mujocoImage {
+            max-width: 100%;
+            max-height: 500px;
+            border: 3px solid white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        #trajectoryCanvas {
+            width: 100%;
+            max-width: 400px;
+            border: 2px solid white;
+            border-radius: 8px;
+            background: #2c3e50;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .view-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .view-toggle button {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        .image-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #ddd;
+        }
+        .no-images {
+            padding: 40px;
+            text-align: center;
+            color: #ccc;
+            font-style: italic;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #4CAF50;
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 4px 2px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        .info {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border: 3px solid white;
+            border-radius: 10px;
+            background: #2c3e50;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Mecanum Robot Navigation - MuJoCo 3D Visualization</h1>
+        <div style="background: rgba(255, 255, 255, 0.9); color: #333; padding: 10px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+            <strong>ℹ️ 环境状态:</strong> 无头环境 (Headless) |
+            <strong>📊 可用视图:</strong> 2D轨迹动画 |
+            <strong>🎮 3D视图:</strong> 需要显示器环境
+        </div>
+
+        <div class="controls">
+            <button id="prevEpisodeBtn">⬅️ Previous Episode</button>
+            <button id="playPauseBtn">▶️ Play</button>
+            <button id="nextEpisodeBtn">Next Episode ➡️</button>
+            <button id="resetBtn">🔄 Reset</button>
+        </div>
+
+        <div class="info">
+            <div id="episodeInfo">Episode: <span id="currentEpisode">1</span> | Status: <span id="status">Loading...</span></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="visualization-container">
+            <div class="mujoco-view">
+                <h3>🎮 MuJoCo 3D Simulation</h3>
+                <div class="view-toggle">
+                    <button id="mujocoViewBtn" class="active">3D View</button>
+                    <button id="trajectoryViewBtn">Trajectory</button>
+                </div>
+                <div id="mujocoContainer">
+                    <img id="mujocoImage" src="" alt="MuJoCo 3D View" style="display: none;">
+                    <div id="noImagesMsg" class="no-images">
+                        <h3>🎮 MuJoCo 3D视图不可用</h3>
+                        <p>原因：在无头环境中无法捕获真实的3D物理渲染</p>
+                        <p>💡 <strong>解决方案：</strong></p>
+                        <ul style="text-align: left; display: inline-block;">
+                            <li>在有显示器/桌面的环境中运行测试</li>
+                            <li>确保设置了DISPLAY环境变量</li>
+                            <li>使用命令: <code>export DISPLAY=:0</code> (如果有X服务器)</li>
+                        </ul>
+                        <p><em>当前显示的是2D轨迹视图，切换到"Trajectory"选项卡查看</em></p>
+                    </div>
+                </div>
+                <div class="image-info">
+                    Frame: <span id="currentFrame">0</span> | Time: <span id="currentTime">0.00s</span>
+                </div>
+            </div>
+
+            <div class="trajectory-view">
+                <h3>📊 2D Trajectory View</h3>
+                <canvas id="trajectoryCanvas" width="400" height="300"></canvas>
+                <div class="image-info" style="text-align: center; margin-top: 10px;">
+                    2D trajectory overview
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div>Distance to Goal</div>
+                <div class="stat-value" id="distance">0.00m</div>
+            </div>
+            <div class="stat-item">
+                <div>Steps</div>
+                <div class="stat-value" id="steps">0</div>
+            </div>
+            <div class="stat-item">
+                <div>Success</div>
+                <div class="stat-value" id="success">No</div>
+            </div>
+            <div class="stat-item">
+                <div>Physics Check</div>
+                <div class="stat-value" id="physicsStatus">✅ Stable</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class NavigationVisualizer {
+            constructor() {
+                this.mujocoImage = document.getElementById('mujocoImage');
+                this.trajectoryCanvas = document.getElementById('trajectoryCanvas');
+                this.ctx = this.trajectoryCanvas.getContext('2d');
+                this.episodeData = null;
+                this.currentFrame = 0;
+                this.isPlaying = false;
+                this.animationSpeed = 200; // ms between frames
+                this.animationTimer = null;
+                this.currentView = 'mujoco'; // 'mujoco' or 'trajectory'
+
+                // Court dimensions (will be updated from data)
+                this.courtLength = 11.885;
+                this.courtWidth = 8.23;
+                this.scale = 30; // pixels per meter for trajectory view
+                this.offsetX = this.trajectoryCanvas.width / 2;
+                this.offsetY = this.trajectoryCanvas.height / 2;
+
+                this.bindEvents();
+                this.loadEpisodes();
+            }
+
+            bindEvents() {
+                document.getElementById('playPauseBtn').addEventListener('click', () => this.togglePlay());
+                document.getElementById('nextEpisodeBtn').addEventListener('click', () => this.nextEpisode());
+                document.getElementById('prevEpisodeBtn').addEventListener('click', () => this.prevEpisode());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+                document.getElementById('mujocoViewBtn').addEventListener('click', () => this.switchView('mujoco'));
+                document.getElementById('trajectoryViewBtn').addEventListener('click', () => this.switchView('trajectory'));
+            }
+
+            async loadEpisodes() {
+                try {
+                    // Load all episode files
+                    const response = await fetch('episodes.json');
+                    const episodeList = await response.json();
+                    this.episodes = episodeList;
+                    this.currentEpisodeIndex = 0;
+                    await this.loadEpisode(0);
+                } catch (error) {
+                    console.error('Failed to load episodes:', error);
+                    // Try to load episode 1 directly
+                    await this.loadEpisode(1);
+                }
+            }
+
+            async loadEpisode(episodeNum) {
+                try {
+                    const response = await fetch(`episode_${episodeNum}.json`);
+                    this.episodeData = await response.json();
+                    this.currentEpisodeIndex = episodeNum - 1;
+                    this.reset();
+
+                    // Auto-switch to MuJoCo view if images are available
+                    const hasImages = this.episodeData.mujoco_images && this.episodeData.mujoco_images.length > 0;
+                    this.switchView(hasImages ? 'mujoco' : 'trajectory');
+
+                    this.updateUI();
+                    document.getElementById('currentEpisode').textContent = episodeNum;
+                } catch (error) {
+                    console.error(`Failed to load episode ${episodeNum}:`, error);
+                    document.getElementById('status').textContent = 'Error loading data';
+                }
+            }
+
+            switchView(view) {
+                this.currentView = view;
+                document.getElementById('mujocoViewBtn').classList.toggle('active', view === 'mujoco');
+                document.getElementById('trajectoryViewBtn').classList.toggle('active', view === 'trajectory');
+
+                const mujocoContainer = document.getElementById('mujocoContainer');
+                const mujocoImage = document.getElementById('mujocoImage');
+                const noImagesMsg = document.getElementById('noImagesMsg');
+
+                if (view === 'mujoco') {
+                    mujocoContainer.style.display = 'block';
+                    this.trajectoryCanvas.style.display = 'none';
+                    this.updateMujocoDisplay();
+                } else {
+                    mujocoContainer.style.display = 'none';
+                    this.trajectoryCanvas.style.display = 'block';
+                    this.drawTrajectory();
+                }
+            }
+
+            nextEpisode() {
+                if (!this.episodes || this.currentEpisodeIndex >= this.episodes.length - 1) return;
+                this.loadEpisode(this.currentEpisodeIndex + 2); // +2 because episodes are 1-indexed
+            }
+
+            prevEpisode() {
+                if (!this.episodes || this.currentEpisodeIndex <= 0) return;
+                this.loadEpisode(this.currentEpisodeIndex); // episodes are 1-indexed
+            }
+
+            updateUI() {
+                if (!this.episodeData) return;
+
+                const data = this.episodeData;
+                document.getElementById('status').textContent = data.success ? '✅ Success' : '❌ Failed';
+                document.getElementById('success').textContent = data.success ? 'Yes' : 'No';
+
+                // Update court dimensions
+                this.courtLength = data.court_length;
+                this.courtWidth = data.court_width;
+
+                    // Check if we have MuJoCo images
+                    const hasImages = data.mujoco_images && data.mujoco_images.length > 0;
+                    const mujocoBtn = document.getElementById('mujocoViewBtn');
+                    const trajectoryBtn = document.getElementById('trajectoryViewBtn');
+
+                    if (hasImages) {
+                        mujocoBtn.disabled = false;
+                        mujocoBtn.textContent = '3D View ✅';
+                        mujocoBtn.title = '真实的MuJoCo 3D渲染视图';
+                        if (this.currentView === 'mujoco') {
+                            mujocoBtn.classList.add('active');
+                            trajectoryBtn.classList.remove('active');
+                        }
+                    } else {
+                        mujocoBtn.disabled = true;
+                        mujocoBtn.textContent = '3D View ❌';
+                        mujocoBtn.title = '在无头环境中不可用 - 请在有显示器的环境中运行';
+                        trajectoryBtn.classList.add('active');
+                        mujocoBtn.classList.remove('active');
+                        this.switchView('trajectory');
+
+                        // 显示提示消息
+                        setTimeout(() => {
+                            alert('MuJoCo 3D视图不可用\n\n原因：在无头环境中无法捕获3D渲染\n\n当前显示2D轨迹视图，您可以：\n• 使用播放控制查看动画\n• 切换不同episode\n• 查看实时统计信息');
+                        }, 1000);
+                    }
+            }
+
+            reset() {
+                this.currentFrame = 0;
+                this.updateDisplay();
+            }
+
+            updateMujocoDisplay() {
+                if (!this.episodeData || !this.episodeData.mujoco_images) return;
+
+                const images = this.episodeData.mujoco_images;
+                if (images.length === 0) return;
+
+                // Find the closest image to current frame
+                const targetStep = Math.floor(this.currentFrame / 5); // Map frames to steps
+                let closestImage = null;
+                let minDiff = Infinity;
+
+                for (const image of images) {
+                    const diff = Math.abs(image.step - targetStep);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closestImage = image;
+                    }
+                }
+
+                if (closestImage) {
+                    this.mujocoImage.src = closestImage.image;
+                    this.mujocoImage.style.display = 'block';
+                    document.getElementById('noImagesMsg').style.display = 'none';
+                    document.getElementById('currentFrame').textContent = closestImage.step;
+                    document.getElementById('currentTime').textContent = closestImage.timestamp.toFixed(2) + 's';
+                }
+            }
+
+            togglePlay() {
+                if (this.isPlaying) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            }
+
+            play() {
+                if (!this.episodeData || this.isPlaying) return;
+
+                this.isPlaying = true;
+                document.getElementById('playPauseBtn').textContent = '⏸️ Pause';
+                this.animate();
+            }
+
+            pause() {
+                this.isPlaying = false;
+                document.getElementById('playPauseBtn').textContent = '▶️ Play';
+                if (this.animationTimer) {
+                    clearTimeout(this.animationTimer);
+                    this.animationTimer = null;
+                }
+            }
+
+            animate() {
+                if (!this.isPlaying || !this.episodeData) return;
+
+                this.nextFrame();
+
+                // Continue animation based on available data
+                const maxFrames = this.currentView === 'mujoco' ?
+                    (this.episodeData.mujoco_images ? this.episodeData.mujoco_images.length * 5 : 0) :
+                    this.episodeData.trajectory.length;
+
+                if (this.currentFrame < maxFrames - 1) {
+                    this.animationTimer = setTimeout(() => this.animate(), this.animationSpeed);
+                } else {
+                    this.pause();
+                }
+            }
+
+            nextFrame() {
+                if (!this.episodeData) return;
+
+                const maxFrames = this.currentView === 'mujoco' ?
+                    (this.episodeData.mujoco_images ? this.episodeData.mujoco_images.length * 5 : 0) :
+                    this.episodeData.trajectory.length;
+
+                if (this.currentFrame < maxFrames - 1) {
+                    this.currentFrame++;
+                    this.updateDisplay();
+                }
+            }
+
+            updateDisplay() {
+                if (this.currentView === 'mujoco') {
+                    this.updateMujocoDisplay();
+                } else {
+                    this.drawTrajectory();
+                }
+                this.updateStats();
+            }
+
+            draw() {
+                if (!this.episodeData) return;
+
+                const ctx = this.ctx;
+                const data = this.episodeData;
+
+                // Clear canvas
+                ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Draw court
+                ctx.strokeStyle = '#27ae60';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(
+                    this.offsetX - (this.courtLength/2) * this.scale,
+                    this.offsetY - (this.courtWidth/2) * this.scale,
+                    this.courtLength * this.scale,
+                    this.courtWidth * this.scale
+                );
+
+                // Fill court
+                ctx.fillStyle = 'rgba(39, 174, 96, 0.2)';
+                ctx.fillRect(
+                    this.offsetX - (this.courtLength/2) * this.scale,
+                    this.offsetY - (this.courtWidth/2) * this.scale,
+                    this.courtLength * this.scale,
+                    this.courtWidth * this.scale
+                );
+
+                // Draw tennis ball
+                ctx.fillStyle = '#f1c40f';
+                ctx.beginPath();
+                ctx.arc(
+                    this.offsetX + data.tennis_ball[0] * this.scale,
+                    this.offsetY + data.tennis_ball[1] * this.scale,
+                    8,
+                    0,
+                    2 * Math.PI
+                );
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw goal tolerance circle
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(
+                    this.offsetX + data.tennis_ball[0] * this.scale,
+                    this.offsetY + data.tennis_ball[1] * this.scale,
+                    data.goal_tolerance * this.scale,
+                    0,
+                    2 * Math.PI
+                );
+                ctx.stroke();
+
+                // Draw trajectory
+                if (data.trajectory.length > 0) {
+                    ctx.strokeStyle = '#3498db';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+
+                    for (let i = 0; i <= Math.min(this.currentStep, data.trajectory.length - 1); i++) {
+                        const pos = data.trajectory[i];
+                        const x = this.offsetX + pos[0] * this.scale;
+                        const y = this.offsetY + pos[1] * this.scale;
+
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    ctx.stroke();
+
+                    // Draw robot position
+                    if (this.currentStep < data.trajectory.length) {
+                        const robotPos = data.trajectory[this.currentStep];
+                        const x = this.offsetX + robotPos[0] * this.scale;
+                        const y = this.offsetY + robotPos[1] * this.scale;
+
+                        // Robot body (rectangle)
+                        ctx.fillStyle = '#e74c3c';
+                        ctx.fillRect(x - 10, y - 6, 20, 12);
+
+                        // Robot direction indicator
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + 15, y);
+                        ctx.stroke();
+
+                        // Robot wheels (simplified)
+                        ctx.fillStyle = '#000';
+                        ctx.fillRect(x - 12, y - 8, 4, 4); // Front left
+                        ctx.fillRect(x + 8, y - 8, 4, 4);  // Front right
+                        ctx.fillRect(x - 12, y + 4, 4, 4); // Rear left
+                        ctx.fillRect(x + 8, y + 4, 4, 4);  // Rear right
+                    }
+
+                    // Draw start and end points
+                    if (data.trajectory.length > 0) {
+                        // Start point
+                        const startPos = data.trajectory[0];
+                        ctx.fillStyle = '#27ae60';
+                        ctx.beginPath();
+                        ctx.arc(
+                            this.offsetX + startPos[0] * this.scale,
+                            this.offsetY + startPos[1] * this.scale,
+                            6,
+                            0,
+                            2 * Math.PI
+                        );
+                        ctx.fill();
+
+                        // End point
+                        const endPos = data.trajectory[data.trajectory.length - 1];
+                        ctx.fillStyle = data.success ? '#27ae60' : '#e74c3c';
+                        ctx.beginPath();
+                        ctx.arc(
+                            this.offsetX + endPos[0] * this.scale,
+                            this.offsetY + endPos[1] * this.scale,
+                            6,
+                            0,
+                            2 * Math.PI
+                        );
+                        ctx.fill();
+                    }
+                }
+
+                // Draw legend
+                this.drawLegend();
+            }
+
+            drawLegend() {
+                const ctx = this.ctx;
+                const legendX = 20;
+                let legendY = 30;
+
+                ctx.fillStyle = 'white';
+                ctx.font = '14px Arial';
+
+                ctx.fillText('Legend:', legendX, legendY);
+                legendY += 20;
+
+                // Tennis ball
+                ctx.fillStyle = '#f1c40f';
+                ctx.beginPath();
+                ctx.arc(legendX + 10, legendY, 5, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.fillStyle = 'white';
+                ctx.fillText('Tennis Ball', legendX + 20, legendY + 5);
+
+                legendY += 20;
+
+                // Robot
+                ctx.fillStyle = '#e74c3c';
+                ctx.fillRect(legendX + 5, legendY - 5, 10, 6);
+                ctx.fillStyle = 'white';
+                ctx.fillText('Robot', legendX + 20, legendY);
+
+                legendY += 20;
+
+                // Trajectory
+                ctx.strokeStyle = '#3498db';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(legendX + 5, legendY);
+                ctx.lineTo(legendX + 15, legendY);
+                ctx.stroke();
+                ctx.fillStyle = 'white';
+                ctx.fillText('Path', legendX + 20, legendY + 5);
+
+                legendY += 20;
+
+                // Goal tolerance
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(legendX + 10, legendY, 8, 0, 2 * Math.PI);
+                ctx.stroke();
+                ctx.fillStyle = 'white';
+                ctx.fillText('Goal Tolerance', legendX + 20, legendY + 5);
+            }
+
+            drawTrajectory() {
+                if (!this.episodeData) return;
+
+                const ctx = this.ctx;
+                const data = this.episodeData;
+
+                // Clear canvas
+                ctx.clearRect(0, 0, this.trajectoryCanvas.width, this.trajectoryCanvas.height);
+
+                // Draw court
+                ctx.strokeStyle = '#27ae60';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(
+                    this.offsetX - (this.courtLength/2) * this.scale,
+                    this.offsetY - (this.courtWidth/2) * this.scale,
+                    this.courtLength * this.scale,
+                    this.courtWidth * this.scale
+                );
+
+                // Fill court
+                ctx.fillStyle = 'rgba(39, 174, 96, 0.2)';
+                ctx.fillRect(
+                    this.offsetX - (this.courtLength/2) * this.scale,
+                    this.offsetY - (this.courtWidth/2) * this.scale,
+                    this.courtLength * this.scale,
+                    this.courtWidth * this.scale
+                );
+
+                // Draw tennis ball
+                ctx.fillStyle = '#f1c40f';
+                ctx.beginPath();
+                ctx.arc(
+                    this.offsetX + data.tennis_ball[0] * this.scale,
+                    this.offsetY + data.tennis_ball[1] * this.scale,
+                    6,
+                    0,
+                    2 * Math.PI
+                );
+                ctx.fill();
+
+                // Draw trajectory up to current frame
+                const currentStep = Math.min(this.currentFrame, data.trajectory.length - 1);
+                if (data.trajectory.length > 0) {
+                    ctx.strokeStyle = '#3498db';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+
+                    for (let i = 0; i <= currentStep; i++) {
+                        const pos = data.trajectory[i];
+                        const x = this.offsetX + pos[0] * this.scale;
+                        const y = this.offsetY + pos[1] * this.scale;
+
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    ctx.stroke();
+
+                    // Draw current robot position
+                    if (currentStep < data.trajectory.length) {
+                        const robotPos = data.trajectory[currentStep];
+                        const x = this.offsetX + robotPos[0] * this.scale;
+                        const y = this.offsetY + robotPos[1] * this.scale;
+
+                        ctx.fillStyle = '#e74c3c';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 8, 0, 2 * Math.PI);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            updateStats() {
+                if (!this.episodeData) return;
+
+                const data = this.episodeData;
+                const currentStep = Math.min(this.currentFrame, data.trajectory.length - 1);
+                const currentPos = data.trajectory[currentStep];
+                const distance = Math.sqrt(
+                    Math.pow(currentPos[0] - data.tennis_ball[0], 2) +
+                    Math.pow(currentPos[1] - data.tennis_ball[1], 2)
+                );
+
+                document.getElementById('distance').textContent = distance.toFixed(2) + 'm';
+                document.getElementById('steps').textContent = currentStep + 1;
+
+                // Check physics stability (simple check based on position changes)
+                let physicsStatus = '✅ Stable';
+                if (currentStep > 0) {
+                    const prevPos = data.trajectory[currentStep - 1];
+                    const displacement = Math.sqrt(
+                        Math.pow(currentPos[0] - prevPos[0], 2) +
+                        Math.pow(currentPos[1] - prevPos[1], 2)
+                    );
+                    if (displacement > 1.0) { // Large displacement might indicate instability
+                        physicsStatus = '⚠️ Large movement';
+                    }
+                }
+                document.getElementById('physicsStatus').textContent = physicsStatus;
+
+                // Update progress bar
+                const progress = (currentStep + 1) / data.trajectory.length * 100;
+                document.getElementById('progressBar').style.width = progress + '%';
+            }
+        }
+
+        // Initialize visualization when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new NavigationVisualizer();
+        });
+    </script>
+</body>
+</html>
