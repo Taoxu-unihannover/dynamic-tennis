@@ -2,7 +2,15 @@
 
 ## 项目简介
 
-本项目基于MuJoCo物理引擎，使用强化学习算法训练Mecanum轮小车完成网球导航任务。策略训练完成后可部署到[ESTHER机器人](https://arxiv.org/abs/2210.02517)上。
+本项目基于MuJoCo物理引擎，使用强化学习算法训练Mecanum轮小车完成网球导航任务。
+
+<div align="center">
+  <img src="navigation_plots/navigation_episode_1.png" width="600" alt="导航轨迹可视化">
+</div>
+
+<div align="center">
+  <img src="https://github.com/Taoxu-unihannover/mujoco_mecanum/raw/master/images/mecanum_motion.gif" width="600" alt="mecanum小车">
+</div>
 
 ### 核心功能
 
